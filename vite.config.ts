@@ -11,14 +11,17 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'robots.txt'],
       manifest: {
+        id: '/studentos',
         name: 'StudentOS',
         short_name: 'StudentOS',
-        description: 'A personal student operating system',
+        description: 'A personal student operating system — timetable, todos, notes, analytics, and more.',
         theme_color: '#6366f1',
         background_color: '#f8fafc',
         display: 'standalone',
+        orientation: 'any',
         scope: '/',
         start_url: '/',
+        categories: ['education', 'productivity'],
         icons: [
           {
             src: '/icon-192.png',
