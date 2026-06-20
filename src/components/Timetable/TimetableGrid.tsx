@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import TimetableCell from './TimetableCell';
 import type {
@@ -34,15 +34,22 @@ export default function TimetableGrid({
 
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const [hoveredCol, setHoveredCol] = useState<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const handleCellHover = useCallback((rowIdx: number, colIdx: number) => {
-    setHoveredRow(rowIdx);
-    setHoveredCol(colIdx);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      setHoveredRow(rowIdx);
+      setHoveredCol(colIdx);
+    });
   }, []);
 
   const handleGridLeave = useCallback(() => {
-    setHoveredRow(null);
-    setHoveredCol(null);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      setHoveredRow(null);
+      setHoveredCol(null);
+    });
   }, []);
 
   return (
@@ -50,8 +57,8 @@ export default function TimetableGrid({
       className="w-full h-full max-w-[1600px] mx-auto px-3 md:px-5 flex flex-col"
       onMouseLeave={handleGridLeave}
     >
-      <div className={`flex-1 rounded-2xl backdrop-blur-xl border flex flex-col overflow-visible ${
-        isDark ? 'bg-gray-900/50 border-gray-700/50' : 'bg-white/70 border-gray-200/50'
+      <div className={`flex-1 rounded-2xl backdrop-blur-sm border flex flex-col overflow-visible ${
+        isDark ? 'bg-gray-900/60 border-gray-700/50' : 'bg-white/80 border-gray-200/50'
       } shadow-xl`}>
         {/* Header Row - fixed grid */}
         <div className="grid grid-cols-[80px_repeat(8,1fr)] md:grid-cols-[100px_repeat(8,1fr)] shrink-0">
