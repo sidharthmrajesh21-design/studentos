@@ -88,7 +88,6 @@ export default function TimetableGrid({
             const dayKey = getDayKey(day, satType);
             const subjects = timetable[dayKey] || [];
             const isCurrentDay = day === currentDay || (day === 'Saturday' && new Date().getDay() === 6);
-            const isRowHovered = hoveredRow === rowIdx;
 
             return (
               <div

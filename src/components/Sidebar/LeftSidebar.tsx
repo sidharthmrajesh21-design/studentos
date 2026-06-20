@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { AppSettings, ThemeName, AnimationIntensity } from '../../types';
+import { usePWAInstall } from '../../hooks/usePWAInstall';
 
 interface Props {
   isOpen: boolean;
@@ -27,6 +28,7 @@ export default function LeftSidebar({
   isOpen, isDark, settings, onClose, onUpdateSettings, onExport, onImport, onClearHistory,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { canInstall, isInstalled, install } = usePWAInstall();
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -198,6 +200,21 @@ export default function LeftSidebar({
                   >
                     📥 Import Data
                   </button>
+                  {canInstall && (
+                    <button
+                      onClick={install}
+                      className="w-full py-2 rounded-xl text-sm font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-400 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/30 transition-colors"
+                    >
+                      📲 Install App
+                    </button>
+                  )}
+                  {isInstalled && (
+                    <div className={`w-full py-2 rounded-xl text-sm font-medium text-center ${
+                      isDark ? 'text-green-400' : 'text-green-600'
+                    }`}>
+                      ✓ App Installed
+                    </div>
+                  )}
                   <input
                     ref={fileInputRef}
                     type="file"
