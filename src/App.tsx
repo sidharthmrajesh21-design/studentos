@@ -149,7 +149,7 @@ function App() {
   };
 
   return (
-    <div className={`min-h-screen transition-colors duration-500 ${themeClasses}`}>
+    <div className={`h-screen overflow-hidden transition-colors duration-500 ${themeClasses}`}>
       {/* Space Mode Background */}
       <SpaceMode active={spaceMode} />
 
@@ -162,7 +162,7 @@ function App() {
         </div>
       )}
 
-      <div className="relative z-10 min-h-screen flex flex-col">
+      <div className="relative z-10 h-screen flex flex-col overflow-hidden">
         {/* Header */}
         <DashboardHeader
           todayCompleted={store.todayCompleted}
@@ -171,7 +171,7 @@ function App() {
         />
 
         {/* Main Content - Timetable */}
-        <main className="flex-1 pb-24">
+        <main className="flex-1 min-h-0 pb-14">
           <TimetableGrid
             timetable={store.timetable}
             completedPeriods={store.completedPeriods}
