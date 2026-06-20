@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { subjectColors, subjectColorsDark } from '../../data/timetable';
 import { getSubjectEmoji } from '../../utils/helpers';
@@ -9,62 +10,86 @@ interface Props {
   isCurrent: boolean;
   isCompleted: boolean;
   isDark: boolean;
-  isHovered: boolean;
-  distFromHovered: number | null;
-  isRowHovered: boolean;
+  hoveredRow: number | null;
+  hoveredCol: number | null;
+  rowIdx: number;
+  colIdx: number;
+  onHover: () => void;
   onClick: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }
 
 export default function TimetableCell({
   subject, periodIndex, isToday, isCurrent, isCompleted, isDark,
-  isHovered, distFromHovered, isRowHovered, onClick, onContextMenu,
+  hoveredRow, hoveredCol, rowIdx, colIdx, onHover, onClick, onContextMenu,
 }: Props) {
   const colors = isDark ? (subjectColorsDark[subject] || subjectColorsDark['Library']) : (subjectColors[subject] || subjectColors['Library']);
 
-  // Compute vertical scale/translateY based on hover state
-  const getTransformY = (): number => {
-    if (!isRowHovered || distFromHovered === null) return 0;
-    if (isHovered) return -3;
-    if (distFromHovered === 1) return -1;
-    return 0;
-  };
+  const isHovered = hoveredRow === rowIdx && hoveredCol === colIdx;
+  const isSameRow = hoveredRow === rowIdx;
+  const colDist = hoveredCol !== null ? Math.abs(colIdx - hoveredCol) : null;
+  const rowDist = hoveredRow !== null ? Math.abs(rowIdx - hoveredRow) : null;
 
-  const getScale = (): number => {
-    if (isHovered) return 1.04;
-    if (distFromHovered !== null && distFromHovered === 1) return 0.97;
-    if (distFromHovered !== null && distFromHovered === 2) return 0.99;
-    return 1;
-  };
+  // Compute transform values based on proximity to hovered cell
+  const transforms = useMemo(() => {
+    if (hoveredRow === null || hoveredCol === null) {
+      return { scale: 1, x: 0, y: 0, zIndex: 1, opacity: 1 };
+    }
 
-  const getElevation = (): string => {
-    if (isHovered) return '0 8px 25px -5px rgba(0,0,0,0.15), 0 4px 10px -6px rgba(0,0,0,0.1)';
-    return '0 1px 3px rgba(0,0,0,0.05)';
-  };
+    // The hovered cell itself
+    if (isHovered) {
+      return { scale: 1.18, x: 0, y: -4, zIndex: 30, opacity: 1 };
+    }
+
+    // Same row neighbors
+    if (isSameRow && colDist !== null) {
+      const direction = colIdx > hoveredCol! ? 1 : -1;
+      if (colDist === 1) {
+        return { scale: 0.96, x: direction * 8, y: 0, zIndex: 2, opacity: 0.85 };
+      }
+      if (colDist === 2) {
+        return { scale: 0.98, x: direction * 3, y: 0, zIndex: 1, opacity: 0.9 };
+      }
+      return { scale: 0.99, x: 0, y: 0, zIndex: 1, opacity: 0.92 };
+    }
+
+    // Different row - subtle dimming
+    if (rowDist !== null && rowDist >= 1) {
+      return { scale: 1, x: 0, y: 0, zIndex: 1, opacity: rowDist === 1 ? 0.75 : 0.6 };
+    }
+
+    return { scale: 1, x: 0, y: 0, zIndex: 1, opacity: 1 };
+  }, [hoveredRow, hoveredCol, isHovered, isSameRow, colDist, rowDist, colIdx]);
 
   return (
     <motion.div
+      onMouseEnter={onHover}
       onClick={onClick}
       onContextMenu={onContextMenu}
       className={`
-        relative rounded-xl cursor-pointer overflow-hidden h-full
+        relative rounded-xl cursor-pointer overflow-hidden
         border transition-colors duration-200
         ${colors.border}
         ${isCompleted ? 'opacity-70' : ''}
-        ${isCurrent ? 'ring-2 ring-indigo-400 ring-offset-1 z-10' : ''}
+        ${isCurrent ? 'ring-2 ring-indigo-400 ring-offset-1' : ''}
       `}
       style={{
+        zIndex: transforms.zIndex,
         background: isDark
           ? `linear-gradient(135deg, ${subject === 'CS' ? 'rgba(59,130,246,0.15)' : subject === 'Physics' ? 'rgba(139,92,246,0.15)' : subject === 'Chemistry' ? 'rgba(16,185,129,0.15)' : subject === 'Math' ? 'rgba(236,72,153,0.15)' : subject === 'English' ? 'rgba(249,115,22,0.15)' : 'rgba(107,114,128,0.15)'}, transparent)`
           : undefined,
       }}
       animate={{
-        y: getTransformY(),
-        scale: getScale(),
-        boxShadow: getElevation(),
+        scale: transforms.scale,
+        x: transforms.x,
+        y: transforms.y,
+        opacity: isCompleted ? 0.7 : transforms.opacity,
+        boxShadow: isHovered
+          ? '0 12px 30px -8px rgba(0,0,0,0.2), 0 6px 12px -6px rgba(0,0,0,0.15)'
+          : '0 1px 3px rgba(0,0,0,0.04)',
       }}
-      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-      whileTap={{ scale: 0.94 }}
+      transition={{ type: 'spring', stiffness: 500, damping: 30, mass: 0.8 }}
+      whileTap={{ scale: 0.92 }}
     >
       {!isDark && (
         <div className={`absolute inset-0 bg-gradient-to-br ${colors.gradient} opacity-60`} />
@@ -97,30 +122,30 @@ export default function TimetableCell({
 
         <motion.span
           className="text-xs md:text-sm"
-          animate={{ scale: isHovered ? 1.15 : 1 }}
+          animate={{ scale: isHovered ? 1.2 : 1 }}
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
         >
           {getSubjectEmoji(subject)}
         </motion.span>
         <motion.span
           className={`text-[9px] md:text-[11px] font-semibold text-center leading-tight mt-0.5 ${colors.text}`}
-          animate={{ scale: isHovered ? 1.08 : 1 }}
+          animate={{ scale: isHovered ? 1.05 : 1 }}
           transition={{ type: 'spring', stiffness: 400, damping: 25 }}
         >
           {subject}
         </motion.span>
 
-        {/* Show time on hover */}
+        {/* Period info on hover */}
         <AnimatePresence>
           {isHovered && (
             <motion.span
-              initial={{ opacity: 0, y: 4, scale: 0.8 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 4, scale: 0.8 }}
-              transition={{ duration: 0.15 }}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 3 }}
+              transition={{ duration: 0.12 }}
               className={`text-[7px] mt-0.5 font-medium ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
             >
-              Period {periodIndex + 1}
+              P{periodIndex + 1}
             </motion.span>
           )}
         </AnimatePresence>
@@ -137,9 +162,6 @@ export default function TimetableCell({
               <motion.svg
                 viewBox="0 0 24 24"
                 className="w-6 h-6 text-emerald-500"
-                initial={{ pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
               >
                 <motion.path
                   d="M5 13l4 4L19 7"
