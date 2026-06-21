@@ -17,11 +17,12 @@ interface Props {
   onHover: () => void;
   onClick: () => void;
   onContextMenu: (e: React.MouseEvent) => void;
+  onLongPress?: () => void;
 }
 
 function TimetableCellInner({
   subject, periodIndex, isToday, isCurrent, isCompleted, isDark,
-  hoveredRow, hoveredCol, rowIdx, colIdx, onHover, onClick, onContextMenu,
+  hoveredRow, hoveredCol, rowIdx, colIdx, onHover, onClick, onContextMenu, onLongPress: _onLongPress,
 }: Props) {
   const colors = isDark ? (subjectColorsDark[subject] || subjectColorsDark['Library']) : (subjectColors[subject] || subjectColors['Library']);
 

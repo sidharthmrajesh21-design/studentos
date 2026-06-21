@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Achievement } from '../../types';
 
@@ -8,9 +9,30 @@ interface Props {
   onClose: () => void;
 }
 
+const CATEGORY_LABELS: Record<string, { label: string; icon: string }> = {
+  daily: { label: 'Daily', icon: '📅' },
+  subject: { label: 'Subject Mastery', icon: '📚' },
+  consistency: { label: 'Consistency', icon: '🔥' },
+  weekend: { label: 'Weekend', icon: '🌞' },
+  todo: { label: 'Tasks', icon: '✅' },
+  hidden: { label: 'Secret', icon: '🔮' },
+};
+
 export default function AchievementsPanel({ isOpen, isDark, achievements, onClose }: Props) {
   const unlocked = achievements.filter(a => a.unlockedAt);
-  const locked = achievements.filter(a => !a.unlockedAt);
+  const totalCount = achievements.length;
+
+  const grouped = useMemo(() => {
+    const groups: Record<string, Achievement[]> = {};
+    for (const a of achievements) {
+      const cat = a.category || 'daily';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(a);
+    }
+    return groups;
+  }, [achievements]);
+
+  const categoryOrder = ['daily', 'subject', 'consistency', 'weekend', 'todo', 'hidden'];
 
   return (
     <AnimatePresence>
@@ -39,10 +61,10 @@ export default function AchievementsPanel({ isOpen, isDark, achievements, onClos
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                    🏆 Achievements
+                    Achievements
                   </h2>
                   <p className={`text-xs mt-0.5 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                    {unlocked.length}/{achievements.length} unlocked
+                    {unlocked.length}/{totalCount} unlocked
                   </p>
                 </div>
                 <button onClick={onClose} className={`p-2 rounded-xl ${
@@ -55,66 +77,72 @@ export default function AchievementsPanel({ isOpen, isDark, achievements, onClos
               </div>
             </div>
 
-            <div className="p-6 space-y-3">
-              {unlocked.length > 0 && (
-                <div className="space-y-2">
-                  <p className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                    Unlocked
-                  </p>
-                  {unlocked.map((a, i) => (
-                    <motion.div
-                      key={a.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.05 }}
-                      className={`flex items-center gap-3 p-3 rounded-2xl border ${
-                        isDark
-                          ? 'bg-amber-900/10 border-amber-800/30'
-                          : 'bg-amber-50/50 border-amber-200/50'
-                      }`}
-                    >
-                      <span className="text-3xl">{a.icon}</span>
-                      <div className="flex-1">
-                        <p className={`text-sm font-semibold ${isDark ? 'text-amber-300' : 'text-amber-800'}`}>
-                          {a.title}
-                        </p>
-                        <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                          {a.description}
-                        </p>
-                      </div>
-                      <span className={`text-[10px] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                        {a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString() : ''}
-                      </span>
-                    </motion.div>
-                  ))}
-                </div>
-              )}
+            <div className="p-6 space-y-5">
+              {categoryOrder.map(cat => {
+                const items = grouped[cat];
+                if (!items || items.length === 0) return null;
+                const info = CATEGORY_LABELS[cat] || { label: cat, icon: '🏆' };
+                const catUnlocked = items.filter(a => a.unlockedAt).length;
 
-              {locked.length > 0 && (
-                <div className="space-y-2">
-                  <p className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                    Locked
-                  </p>
-                  {locked.map(a => (
-                    <div
-                      key={a.id}
-                      className={`flex items-center gap-3 p-3 rounded-2xl border opacity-50 ${
-                        isDark ? 'bg-gray-800/30 border-gray-700' : 'bg-gray-50 border-gray-100'
-                      }`}
-                    >
-                      <span className="text-3xl grayscale">🔒</span>
-                      <div className="flex-1">
-                        <p className={`text-sm font-semibold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                          {a.title}
-                        </p>
-                        <p className={`text-xs ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>
-                          {a.description}
-                        </p>
-                      </div>
+                return (
+                  <div key={cat}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-sm">{info.icon}</span>
+                      <p className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                        {info.label}
+                      </p>
+                      <span className={`text-[10px] ml-auto ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>
+                        {catUnlocked}/{items.length}
+                      </span>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <div className="space-y-1.5">
+                      {items.map((a, i) => {
+                        const isUnlocked = !!a.unlockedAt;
+                        const showAsSecret = a.isHidden && !isUnlocked;
+
+                        return (
+                          <motion.div
+                            key={a.id}
+                            initial={{ opacity: 0, x: -10 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: i * 0.03 }}
+                            className={`flex items-center gap-3 p-3 rounded-2xl border ${
+                              isUnlocked
+                                ? isDark
+                                  ? 'bg-amber-900/10 border-amber-800/30'
+                                  : 'bg-amber-50/50 border-amber-200/50'
+                                : isDark
+                                  ? 'bg-gray-800/30 border-gray-700 opacity-50'
+                                  : 'bg-gray-50 border-gray-100 opacity-50'
+                            }`}
+                          >
+                            <span className={`text-2xl ${isUnlocked ? '' : 'grayscale'}`}>
+                              {showAsSecret ? '❓' : isUnlocked ? a.icon : '🔒'}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <p className={`text-sm font-semibold truncate ${
+                                isUnlocked
+                                  ? isDark ? 'text-amber-300' : 'text-amber-800'
+                                  : isDark ? 'text-gray-400' : 'text-gray-600'
+                              }`}>
+                                {showAsSecret ? '???' : a.title}
+                              </p>
+                              <p className={`text-xs truncate ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                {showAsSecret ? 'Hidden achievement' : a.description}
+                              </p>
+                            </div>
+                            {isUnlocked && (
+                              <span className={`text-[10px] shrink-0 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                {new Date(a.unlockedAt!).toLocaleDateString()}
+                              </span>
+                            )}
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </motion.div>
         </motion.div>
