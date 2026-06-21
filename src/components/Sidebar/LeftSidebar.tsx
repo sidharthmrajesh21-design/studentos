@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { AppSettings, ThemeName, AnimationIntensity } from '../../types';
+import type { AppSettings, ThemeName, AnimationIntensity, WeekendView } from '../../types';
 
 interface Props {
   isOpen: boolean;
@@ -14,13 +14,23 @@ interface Props {
 }
 
 const themes: { id: ThemeName; label: string; preview: string }[] = [
-  { id: 'light', label: 'Light', preview: 'bg-white border-gray-200' },
+  { id: 'light', label: 'Light', preview: 'bg-gray-50 border-gray-200' },
+  { id: 'frost', label: 'Frost', preview: 'bg-slate-100 border-blue-200' },
+  { id: 'paper', label: 'Paper', preview: 'bg-amber-50 border-amber-200' },
   { id: 'dark', label: 'Dark', preview: 'bg-gray-900 border-gray-700' },
-  { id: 'auto', label: 'Auto', preview: 'bg-gradient-to-r from-white to-gray-900 border-gray-400' },
+  { id: 'graphite', label: 'Graphite', preview: 'bg-gray-800 border-gray-600' },
+  { id: 'lavender', label: 'Lavender', preview: 'bg-purple-100 border-purple-300' },
   { id: 'midnight', label: 'Midnight', preview: 'bg-slate-950 border-slate-700' },
-  { id: 'ocean', label: 'Ocean', preview: 'bg-cyan-950 border-cyan-700' },
-  { id: 'purpleNeon', label: 'Purple Neon', preview: 'bg-purple-950 border-purple-500' },
+  { id: 'ocean', label: 'Ocean', preview: 'bg-slate-700 border-blue-600' },
+  { id: 'auto', label: 'Auto', preview: 'bg-gradient-to-r from-gray-50 to-gray-900 border-gray-400' },
+  { id: 'purpleNeon', label: 'Neon', preview: 'bg-purple-950 border-purple-500' },
   { id: 'matrix', label: 'Matrix', preview: 'bg-black border-green-500' },
+];
+
+const weekendViewOptions: { id: WeekendView; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'saturday_study', label: 'Saturday Study' },
+  { id: 'sunday_study', label: 'Sunday Study' },
 ];
 
 export default function LeftSidebar({
@@ -106,6 +116,28 @@ export default function LeftSidebar({
                 </div>
               </section>
 
+              {/* Weekend View */}
+              <section>
+                <h3 className={`text-xs font-bold uppercase tracking-wider mb-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  Weekend View
+                </h3>
+                <div className="flex gap-2">
+                  {weekendViewOptions.map(opt => (
+                    <button
+                      key={opt.id}
+                      onClick={() => onUpdateSettings({ weekendView: opt.id })}
+                      className={`flex-1 py-2 rounded-xl text-xs font-medium transition-all ${
+                        settings.weekendView === opt.id
+                          ? isDark ? 'bg-indigo-900/40 text-indigo-300' : 'bg-indigo-50 text-indigo-700'
+                          : isDark ? 'bg-gray-800 text-gray-400' : 'bg-gray-100 text-gray-500'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
               {/* Animation Intensity */}
               <section>
                 <h3 className={`text-xs font-bold uppercase tracking-wider mb-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -140,7 +172,7 @@ export default function LeftSidebar({
                   }`}
                 >
                   <span className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
-                    {settings.soundEnabled ? '🔊 Sounds On' : '🔇 Sounds Off'}
+                    {settings.soundEnabled ? 'Sounds On' : 'Sounds Off'}
                   </span>
                   <div className={`w-10 h-6 rounded-full transition-colors relative ${
                     settings.soundEnabled ? 'bg-indigo-500' : isDark ? 'bg-gray-600' : 'bg-gray-300'
@@ -170,7 +202,7 @@ export default function LeftSidebar({
                           : isDark ? 'bg-gray-800 text-gray-400' : 'bg-gray-100 text-gray-500'
                       }`}
                     >
-                      {opt === 'auto' ? '🤖 Auto' : opt === 'A' ? '🅰️ A' : '🅱️ B'}
+                      {opt === 'auto' ? 'Auto' : `Type ${opt}`}
                     </button>
                   ))}
                 </div>
@@ -188,7 +220,7 @@ export default function LeftSidebar({
                       isDark ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    📤 Export Data
+                    Export Data
                   </button>
                   <button
                     onClick={() => fileInputRef.current?.click()}
@@ -196,7 +228,7 @@ export default function LeftSidebar({
                       isDark ? 'bg-gray-800 text-gray-300 hover:bg-gray-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    📥 Import Data
+                    Import Data
                   </button>
                   <input
                     ref={fileInputRef}
@@ -213,7 +245,7 @@ export default function LeftSidebar({
                     }}
                     className="w-full py-2 rounded-xl text-sm font-medium text-red-500 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 transition-colors"
                   >
-                    🗑️ Clear History
+                    Clear History
                   </button>
                 </div>
               </section>

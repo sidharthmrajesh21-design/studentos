@@ -7,7 +7,7 @@ export type SubjectName =
   | 'PT' | 'Library' | 'Physical Activity' | 'Counselling' | 'GS';
 
 export type Priority = 'low' | 'medium' | 'high';
-export type ThemeName = 'light' | 'dark' | 'auto' | 'midnight' | 'ocean' | 'purpleNeon' | 'matrix';
+export type ThemeName = 'light' | 'dark' | 'auto' | 'midnight' | 'ocean' | 'purpleNeon' | 'matrix' | 'frost' | 'paper' | 'graphite' | 'lavender';
 export type AnimationIntensity = 'low' | 'medium' | 'high';
 export type Mood = 'great' | 'good' | 'okay' | 'bad' | 'terrible';
 
@@ -75,6 +75,8 @@ export interface Achievement {
   icon: string;
   unlockedAt?: string;
   condition: string;
+  isHidden?: boolean;
+  category?: 'daily' | 'subject' | 'consistency' | 'weekend' | 'todo' | 'hidden';
 }
 
 export interface HistoryEntry {
@@ -96,11 +98,14 @@ export interface SubjectInfo {
   resources: string[];
 }
 
+export type WeekendView = 'auto' | 'saturday_study' | 'sunday_study';
+
 export interface AppSettings {
   theme: ThemeName;
   animationIntensity: AnimationIntensity;
   soundEnabled: boolean;
   saturdayOverride: 'auto' | 'A' | 'B';
+  weekendView: WeekendView;
   subjectInfo: Record<string, SubjectInfo>;
 }
 
@@ -115,6 +120,8 @@ export interface AppState {
   history: HistoryEntry[];
   settings: AppSettings;
   heatmapData: Record<string, number>;
+  saturdayStudyPeriods: string[];
+  sundayStudyPeriods: string[];
 }
 
 export interface PeriodTime {
