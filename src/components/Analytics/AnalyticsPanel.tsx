@@ -5,33 +5,60 @@ import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement,
   ArcElement, Title, Tooltip, Legend, Filler,
 } from 'chart.js';
-import type { HistoryEntry, CompletedPeriods } from '../../types';
+import type { CompletedPeriods, TimetableData } from '../../types';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend, Filler);
 
 interface Props {
   isOpen: boolean;
   isDark: boolean;
-  history: HistoryEntry[];
+  timetable: TimetableData;
   completedPeriods: CompletedPeriods;
   heatmapData: Record<string, number>;
+  saturdayStudyPeriods: string[];
+  sundayStudyPeriods: string[];
   onClose: () => void;
 }
 
+function resolveSubject(
+  dayKey: string, periodIndex: number,
+  timetable: TimetableData,
+  satStudy: string[], sunStudy: string[],
+): string {
+  if (dayKey === 'SaturdayStudy') return satStudy[periodIndex] || 'Study';
+  if (dayKey === 'SundayStudy') return sunStudy[periodIndex] || 'Study';
+  const tt = timetable[dayKey as keyof TimetableData];
+  return tt?.[periodIndex] || 'Unknown';
+}
+
 export default function AnalyticsPanel({
-  isOpen, isDark, history, completedPeriods, heatmapData, onClose,
+  isOpen, isDark, timetable, completedPeriods, heatmapData,
+  saturdayStudyPeriods, sundayStudyPeriods, onClose,
 }: Props) {
   const stats = useMemo(() => {
-    const completed = history.filter(h => h.action === 'completed');
+    // Compute ALL stats from completedPeriods (source of truth)
+    let totalCompleted = 0;
     const subjectCounts: Record<string, number> = {};
-    completed.forEach(h => {
-      subjectCounts[h.subject] = (subjectCounts[h.subject] || 0) + 1;
-    });
+
+    for (const [, dayData] of Object.entries(completedPeriods)) {
+      for (const [periodKey, completion] of Object.entries(dayData)) {
+        if (!completion.completed) continue;
+        totalCompleted++;
+
+        const parts = periodKey.split('-');
+        const periodIdx = parseInt(parts[parts.length - 1], 10);
+        const dayKey = parts.slice(0, -1).join('-');
+        const subject = resolveSubject(dayKey, periodIdx, timetable, saturdayStudyPeriods, sundayStudyPeriods);
+        const normalizedSubject = subject.replace(/ (Lab|Revision|Practice|Work)$/, '').replace(/Mathematics/, 'Math');
+        subjectCounts[normalizedSubject] = (subjectCounts[normalizedSubject] || 0) + 1;
+      }
+    }
 
     const sortedSubjects = Object.entries(subjectCounts).sort((a, b) => b[1] - a[1]);
     const mostCompleted = sortedSubjects[0]?.[0] || 'N/A';
     const leastCompleted = sortedSubjects[sortedSubjects.length - 1]?.[0] || 'N/A';
 
+    // Streak calculation from completedPeriods dates
     const days = Object.keys(completedPeriods).sort();
     let currentStreak = 0;
     let longestStreak = 0;
@@ -62,7 +89,7 @@ export default function AnalyticsPanel({
     }
 
     return {
-      totalCompleted: completed.length,
+      totalCompleted,
       mostCompleted,
       leastCompleted,
       currentStreak,
@@ -71,7 +98,7 @@ export default function AnalyticsPanel({
       last7Days,
       last7Labels,
     };
-  }, [history, completedPeriods, heatmapData]);
+  }, [completedPeriods, heatmapData, timetable, saturdayStudyPeriods, sundayStudyPeriods]);
 
   const barData = {
     labels: stats.last7Labels,
@@ -111,7 +138,6 @@ export default function AnalyticsPanel({
     },
   };
 
-  // Heatmap
   const heatmapCells = useMemo(() => {
     const cells: { date: string; value: number; month: string; dayOfWeek: number }[] = [];
     const today = new Date();
@@ -162,7 +188,7 @@ export default function AnalyticsPanel({
             }`}>
               <div className="flex items-center justify-between">
                 <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                  📊 Analytics
+                  Analytics
                 </h2>
                 <button onClick={onClose} className={`p-2 rounded-xl transition-colors ${
                   isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'
@@ -175,7 +201,6 @@ export default function AnalyticsPanel({
             </div>
 
             <div className="p-6 space-y-6">
-              {/* Stats Grid */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                 {[
                   { label: 'Total Completed', value: stats.totalCompleted, icon: '📊' },
@@ -203,7 +228,6 @@ export default function AnalyticsPanel({
                 ))}
               </div>
 
-              {/* Charts */}
               <div className="grid md:grid-cols-2 gap-4">
                 <div className={`p-4 rounded-2xl border ${
                   isDark ? 'bg-gray-800/50 border-gray-700' : 'bg-gray-50 border-gray-100'
@@ -230,7 +254,6 @@ export default function AnalyticsPanel({
                 </div>
               </div>
 
-              {/* Heatmap */}
               <div className={`p-4 rounded-2xl border ${
                 isDark ? 'bg-gray-800/50 border-gray-700' : 'bg-gray-50 border-gray-100'
               }`}>

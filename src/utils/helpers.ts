@@ -6,9 +6,25 @@ export function generateId(): string {
 
 export function getCurrentDay(): DisplayDay {
   const days: DisplayDay[] = ['Sunday' as DisplayDay, 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const day = days[new Date().getDay()];
-  if (day === ('Sunday' as DisplayDay)) return 'Monday';
-  return day;
+  return days[new Date().getDay()];
+}
+
+export function getRealDayOfWeek(): number {
+  return new Date().getDay();
+}
+
+export function isSunday(): boolean {
+  return new Date().getDay() === 0;
+}
+
+export function isSaturday(): boolean {
+  return new Date().getDay() === 6;
+}
+
+export function isNonSchoolSaturday(): boolean {
+  if (!isSaturday()) return false;
+  const satType = getSaturdayType();
+  return satType === 'B';
 }
 
 export function getTodayKey(): string {
@@ -96,7 +112,9 @@ export function isSchoolOver(): boolean {
 
 export function isSchoolDay(): boolean {
   const day = new Date().getDay();
-  return day >= 1 && day <= 6;
+  if (day === 0) return false;
+  if (day === 6) return !isNonSchoolSaturday();
+  return true;
 }
 
 export function formatTime(date: Date): string {

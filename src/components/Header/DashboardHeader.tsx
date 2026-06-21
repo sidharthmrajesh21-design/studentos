@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { useClock } from '../../hooks/useClock';
-import { formatTime, formatDate, getCurrentDay, isSchoolOver, isSchoolDay } from '../../utils/helpers';
+import { formatTime, formatDate, getCurrentDay, isSchoolOver, isSchoolDay, isSunday, isNonSchoolSaturday } from '../../utils/helpers';
 
 interface Props {
   todayCompleted: number;
@@ -12,6 +12,7 @@ export default function DashboardHeader({ todayCompleted, totalPeriods, isDark }
   const time = useClock();
   const progress = totalPeriods > 0 ? (todayCompleted / totalPeriods) * 100 : 0;
   const schoolOver = isSchoolOver() && isSchoolDay();
+  const dayLabel = isSunday() ? 'Sunday' : isNonSchoolSaturday() ? 'Saturday (Self Study)' : getCurrentDay();
 
   return (
     <motion.header
@@ -48,7 +49,7 @@ export default function DashboardHeader({ todayCompleted, totalPeriods, isDark }
         <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full ${
           isDark ? 'bg-indigo-900/40 text-indigo-400' : 'bg-indigo-100 text-indigo-700'
         }`}>
-          {getCurrentDay()}
+          {dayLabel}
         </span>
       </div>
 

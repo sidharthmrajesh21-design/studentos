@@ -4,7 +4,7 @@ import type {
   GoalItem, JournalEntry, Achievement, HistoryEntry, AppSettings,
 } from '../types';
 import { useLocalStorage } from './useLocalStorage';
-import { defaultTimetable, defaultAchievements } from '../data/timetable';
+import { defaultTimetable, defaultAchievements, defaultSaturdayStudyPeriods, defaultSundayStudyPeriods } from '../data/timetable';
 import { generateId, getTodayKey } from '../utils/helpers';
 
 const defaultSettings: AppSettings = {
@@ -12,6 +12,7 @@ const defaultSettings: AppSettings = {
   animationIntensity: 'high',
   soundEnabled: true,
   saturdayOverride: 'auto',
+  weekendView: 'auto',
   subjectInfo: {},
 };
 
@@ -26,10 +27,13 @@ export function useAppStore() {
   const [history, setHistory] = useLocalStorage<HistoryEntry[]>('studentos_history', []);
   const [settings, setSettings] = useLocalStorage<AppSettings>('studentos_settings', defaultSettings);
   const [heatmapData, setHeatmapData] = useLocalStorage<Record<string, number>>('studentos_heatmap', {});
+  const [saturdayStudyPeriods, setSaturdayStudyPeriods] = useLocalStorage<string[]>('studentos_saturday_study', defaultSaturdayStudyPeriods);
+  const [sundayStudyPeriods, setSundayStudyPeriods] = useLocalStorage<string[]>('studentos_sunday_study', defaultSundayStudyPeriods);
 
   const togglePeriod = useCallback((day: string, periodIndex: number, subject: string) => {
     const today = getTodayKey();
     const key = `${day}-${periodIndex}`;
+
     setCompletedPeriods(prev => {
       const dayData = prev[today] || {};
       const isCompleted = dayData[key]?.completed;
@@ -37,25 +41,29 @@ export function useAppStore() {
         ...dayData,
         [key]: { completed: !isCompleted, timestamp: !isCompleted ? new Date().toISOString() : undefined },
       };
+
+      // Update heatmap synchronously using fresh state
+      const newCompleted = Object.values(newDayData).filter(p => p.completed).length;
+      setHeatmapData(prevHeat => ({ ...prevHeat, [today]: newCompleted }));
+
       return { ...prev, [today]: newDayData };
     });
-    setHistory(prev => [
-      {
-        id: generateId(),
-        date: today,
-        day,
-        subject,
-        period: periodIndex + 1,
-        completionTime: new Date().toISOString(),
-        action: (completedPeriods[today]?.[key]?.completed ? 'uncompleted' : 'completed') as 'completed' | 'uncompleted',
-      },
-      ...prev,
-    ].slice(0, 5000));
 
-    setHeatmapData(prev => {
-      const current = prev[today] || 0;
-      const isCompleting = !completedPeriods[today]?.[key]?.completed;
-      return { ...prev, [today]: Math.max(0, current + (isCompleting ? 1 : -1)) };
+    setHistory(prev => {
+      const currentDayData = completedPeriods[today] || {};
+      const wasCompleted = currentDayData[key]?.completed;
+      return [
+        {
+          id: generateId(),
+          date: today,
+          day,
+          subject,
+          period: periodIndex + 1,
+          completionTime: new Date().toISOString(),
+          action: (wasCompleted ? 'uncompleted' : 'completed') as 'completed' | 'uncompleted',
+        },
+        ...prev,
+      ].slice(0, 5000);
     });
   }, [completedPeriods, setCompletedPeriods, setHistory, setHeatmapData]);
 
@@ -148,6 +156,7 @@ export function useAppStore() {
     const data = {
       timetable, completedPeriods, todoList, notes, goals,
       journal, achievements, history, settings, heatmapData,
+      saturdayStudyPeriods, sundayStudyPeriods,
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -156,7 +165,7 @@ export function useAppStore() {
     a.download = `studentos-backup-${getTodayKey()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [timetable, completedPeriods, todoList, notes, goals, journal, achievements, history, settings, heatmapData]);
+  }, [timetable, completedPeriods, todoList, notes, goals, journal, achievements, history, settings, heatmapData, saturdayStudyPeriods, sundayStudyPeriods]);
 
   const importData = useCallback((jsonString: string) => {
     try {
@@ -171,11 +180,13 @@ export function useAppStore() {
       if (data.history) setHistory(data.history);
       if (data.settings) setSettings(data.settings);
       if (data.heatmapData) setHeatmapData(data.heatmapData);
+      if (data.saturdayStudyPeriods) setSaturdayStudyPeriods(data.saturdayStudyPeriods);
+      if (data.sundayStudyPeriods) setSundayStudyPeriods(data.sundayStudyPeriods);
       return true;
     } catch {
       return false;
     }
-  }, [setTimetable, setCompletedPeriods, setTodoList, setNotes, setGoals, setJournal, setAchievements, setHistory, setSettings, setHeatmapData]);
+  }, [setTimetable, setCompletedPeriods, setTodoList, setNotes, setGoals, setJournal, setAchievements, setHistory, setSettings, setHeatmapData, setSaturdayStudyPeriods, setSundayStudyPeriods]);
 
   const clearHistory = useCallback(() => {
     setHistory([]);
@@ -190,11 +201,13 @@ export function useAppStore() {
     notes, saveNote,
     goals, addGoal, updateGoalProgress, deleteGoal,
     journal, saveJournalEntry,
-    achievements, unlockAchievement,
+    achievements, unlockAchievement, setAchievements,
     history,
     settings, updateSettings,
     heatmapData,
     todayCompleted,
     exportData, importData, clearHistory,
+    saturdayStudyPeriods, setSaturdayStudyPeriods,
+    sundayStudyPeriods, setSundayStudyPeriods,
   };
 }
